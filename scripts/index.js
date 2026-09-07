@@ -1,5 +1,5 @@
 // Array de tarjetas iniciales: cada objeto tiene el nombre del lugar
-// y el enlace a su imagen, tomados de las tarjetas hardcodeadas en el HTML.
+// y el enlace a su imagen.
 const initialCards = [
   {
     name: "Valle de Yosemite",
@@ -27,47 +27,104 @@ const initialCards = [
   },
 ];
 
-// Recorremos el array y registramos el nombre de cada tarjeta en la consola.
-// Todavía no mostramos las tarjetas en la página: eso llegará más adelante.
-initialCards.forEach((card) => {
-  console.log(card.name);
-});
+// --- Elementos del DOM: plantilla y contenedor de tarjetas ---
 
-// --- Elementos del DOM que vamos a necesitar para el modal de perfil ---
+const cardTemplate = document
+  .querySelector("#card-template")
+  .content.querySelector(".card");
+const cardsList = document.querySelector(".cards__list");
 
-// El modal "Editar perfil" en sí (contiene el formulario y el botón de cerrar)
+// --- Elementos del DOM: modal "Editar perfil" ---
+
 const editPopup = document.querySelector("#edit-popup");
-
-// El botón "Editar" de la sección de perfil, que abre el modal
 const profileEditButton = document.querySelector(".profile__edit-button");
-
-// El botón de cerrar (la X) dentro del modal de edición
 const editPopupCloseButton = editPopup.querySelector(".popup__close");
-
-// Los elementos de la página que muestran el nombre y la descripción actuales
 const profileTitle = document.querySelector(".profile__title");
 const profileDescription = document.querySelector(".profile__description");
-
-// El formulario del modal y sus dos campos de entrada
 const profileForm = editPopup.querySelector(".popup__form");
 const profileNameInput = profileForm.querySelector(".popup__input_type_name");
 const profileDescriptionInput = profileForm.querySelector(
   ".popup__input_type_description"
 );
 
+// --- Elementos del DOM: modal "Agregar tarjeta" ---
+
+const addCardButton = document.querySelector(".profile__add-button");
+const newCardPopup = document.querySelector("#new-card-popup");
+const newCardCloseButton = newCardPopup.querySelector(".popup__close");
+const newCardForm = newCardPopup.querySelector(".popup__form");
+const cardNameInput = newCardForm.querySelector(
+  ".popup__input_type_card-name"
+);
+const cardLinkInput = newCardForm.querySelector(".popup__input_type_url");
+
+// --- Elementos del DOM: modal de imagen ampliada ---
+
+const imagePopup = document.querySelector("#image-popup");
+const imagePopupCloseButton = imagePopup.querySelector(".popup__close");
+const imagePopupImage = imagePopup.querySelector(".popup__image");
+const imagePopupCaption = imagePopup.querySelector(".popup__caption");
+
 // --- Funciones reutilizables para abrir y cerrar cualquier modal ---
 
-// Recibe un elemento modal y lo hace visible agregando la clase correspondiente
 function openModal(modal) {
   modal.classList.add("popup_is-opened");
 }
 
-// Recibe un elemento modal y lo oculta quitando la clase correspondiente
 function closeModal(modal) {
   modal.classList.remove("popup_is-opened");
 }
 
-// --- Funciones específicas del modal de perfil ---
+// --- Controladores usados dentro de cada tarjeta ---
+
+// Alterna el corazón activo/inactivo del botón "Me gusta"
+function handleLikeButtonClick(evt) {
+  evt.target.classList.toggle("card__like-button_is-active");
+}
+
+// Elimina del DOM la tarjeta a la que pertenece el botón presionado
+function handleDeleteButtonClick(evt) {
+  evt.target.closest(".card").remove();
+}
+
+// Rellena el modal de imagen ampliada con los datos de la tarjeta y lo abre
+function handleCardImageClick(evt) {
+  const image = evt.target;
+  imagePopupImage.src = image.src;
+  imagePopupImage.alt = image.alt;
+  imagePopupCaption.textContent = image.alt;
+  openModal(imagePopup);
+}
+
+// --- Creación y renderizado de tarjetas ---
+
+// Crea un elemento de tarjeta a partir de un nombre y un enlace.
+// Si falta algún dato, usa valores predeterminados razonables.
+function getCardElement(name = "Sin título", link = "./images/placeholder.jpg") {
+  const cardElement = cardTemplate.cloneNode(true);
+  const cardImage = cardElement.querySelector(".card__image");
+  const cardTitle = cardElement.querySelector(".card__title");
+  const cardLikeButton = cardElement.querySelector(".card__like-button");
+  const cardDeleteButton = cardElement.querySelector(".card__delete-button");
+
+  cardImage.src = link;
+  cardImage.alt = name;
+  cardTitle.textContent = name;
+
+  cardLikeButton.addEventListener("click", handleLikeButtonClick);
+  cardDeleteButton.addEventListener("click", handleDeleteButtonClick);
+  cardImage.addEventListener("click", handleCardImageClick);
+
+  return cardElement;
+}
+
+// Crea una tarjeta con getCardElement() y la agrega al contenedor indicado
+function renderCard(name, link, cardsContainer) {
+  const cardElement = getCardElement(name, link);
+  cardsContainer.prepend(cardElement);
+}
+
+// --- Modal "Editar perfil" ---
 
 // Rellena los campos del formulario con los valores actuales del perfil
 function fillProfileForm() {
@@ -81,30 +138,58 @@ function handleOpenEditModal() {
   openModal(editPopup);
 }
 
-// Controlador del envío del formulario de perfil
+// Guarda los cambios del formulario de perfil y cierra el modal
 function handleProfileFormSubmit(evt) {
-  // Evita que el navegador envíe el formulario de forma predeterminada
   evt.preventDefault();
 
-  // Toma los valores actuales de los campos del formulario
   const nameValue = profileNameInput.value;
   const descriptionValue = profileDescriptionInput.value;
 
-  // Actualiza el nombre y la descripción del perfil en la página
   profileTitle.textContent = nameValue;
   profileDescription.textContent = descriptionValue;
 
-  // Cierra el modal una vez guardados los cambios
   closeModal(editPopup);
 }
 
+// --- Modal "Agregar tarjeta" ---
+
+// Limpia el formulario de nueva tarjeta y abre el modal
+function handleOpenAddCardModal() {
+  newCardForm.reset();
+  openModal(newCardPopup);
+}
+
+// Crea la nueva tarjeta con los datos del formulario, la agrega a la lista
+// y cierra el modal
+function handleCardFormSubmit(evt) {
+  evt.preventDefault();
+
+  const nameValue = cardNameInput.value;
+  const linkValue = cardLinkInput.value;
+
+  renderCard(nameValue, linkValue, cardsList);
+
+  closeModal(newCardPopup);
+  newCardForm.reset();
+}
+
+// --- Renderizado de las tarjetas iniciales ---
+
+initialCards.forEach((card) => {
+  renderCard(card.name, card.link, cardsList);
+});
+
 // --- Escuchadores de eventos ---
 
-// Abrir el modal (con el formulario ya relleno) al hacer clic en "Editar"
+// Perfil
 profileEditButton.addEventListener("click", handleOpenEditModal);
-
-// Cerrar el modal al hacer clic en el botón de cerrar (X)
 editPopupCloseButton.addEventListener("click", () => closeModal(editPopup));
-
-// Guardar los cambios y cerrar el modal al enviar el formulario
 profileForm.addEventListener("submit", handleProfileFormSubmit);
+
+// Nueva tarjeta
+addCardButton.addEventListener("click", handleOpenAddCardModal);
+newCardCloseButton.addEventListener("click", () => closeModal(newCardPopup));
+newCardForm.addEventListener("submit", handleCardFormSubmit);
+
+// Imagen ampliada
+imagePopupCloseButton.addEventListener("click", () => closeModal(imagePopup));
