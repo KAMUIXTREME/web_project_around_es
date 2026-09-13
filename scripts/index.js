@@ -1,3 +1,5 @@
+import { setEventListeners, resetValidation } from "./validate.js";
+
 // Array de tarjetas iniciales: cada objeto tiene el nombre del lugar
 // y el enlace a su imagen.
 const initialCards = [
@@ -26,6 +28,15 @@ const initialCards = [
     link: "https://practicum-content.s3.us-west-1.amazonaws.com/web-code/moved_lago.jpg",
   },
 ];
+
+// Configuración compartida con validate.js: selectores y clases que usa
+// la validación de formularios.
+const validationConfig = {
+  formSelector: ".popup__form",
+  inputSelector: ".popup__input",
+  submitButtonSelector: ".popup__button",
+  inputErrorClass: "popup__input_type_error",
+};
 
 // --- Elementos del DOM: plantilla y contenedor de tarjetas ---
 
@@ -67,12 +78,41 @@ const imagePopupCaption = imagePopup.querySelector(".popup__caption");
 
 // --- Funciones reutilizables para abrir y cerrar cualquier modal ---
 
+// Cierra la ventana emergente que esté abierta al presionar Esc.
+function handleEscClose(evt) {
+  if (evt.key === "Escape") {
+    const openedPopup = document.querySelector(".popup_is-opened");
+    if (openedPopup) {
+      closeModalAndResetForms(openedPopup);
+    }
+  }
+}
+
 function openModal(modal) {
   modal.classList.add("popup_is-opened");
+  document.addEventListener("keydown", handleEscClose);
 }
 
 function closeModal(modal) {
   modal.classList.remove("popup_is-opened");
+  document.removeEventListener("keydown", handleEscClose);
+}
+
+// Cierra un modal y, además, limpia el estado de validación de ambos
+// formularios (no tiene efecto visible sobre el formulario que no
+// pertenece al modal cerrado, así que es seguro llamarla siempre).
+function closeModalAndResetForms(modal) {
+  closeModal(modal);
+  resetValidation(profileForm, validationConfig);
+  resetValidation(newCardForm, validationConfig);
+}
+
+// Cierra el modal si el clic ocurrió directamente sobre la superposición,
+// es decir, fuera de la tarjeta blanca del contenido.
+function handleOverlayClick(evt) {
+  if (evt.target === evt.currentTarget) {
+    closeModalAndResetForms(evt.currentTarget);
+  }
 }
 
 // --- Controladores usados dentro de cada tarjeta ---
@@ -127,9 +167,13 @@ function renderCard(name, link, cardsContainer) {
 // --- Modal "Editar perfil" ---
 
 // Rellena los campos del formulario con los valores actuales del perfil
+// y dispara el evento "input" para que la validación reconozca esos
+// valores de inmediato (asignar .value por JS no dispara "input" solo).
 function fillProfileForm() {
   profileNameInput.value = profileTitle.textContent;
   profileDescriptionInput.value = profileDescription.textContent;
+  profileNameInput.dispatchEvent(new Event("input"));
+  profileDescriptionInput.dispatchEvent(new Event("input"));
 }
 
 // Rellena el formulario y luego abre el modal de edición de perfil
@@ -148,7 +192,7 @@ function handleProfileFormSubmit(evt) {
   profileTitle.textContent = nameValue;
   profileDescription.textContent = descriptionValue;
 
-  closeModal(editPopup);
+  closeModalAndResetForms(editPopup);
 }
 
 // --- Modal "Agregar tarjeta" ---
@@ -156,6 +200,7 @@ function handleProfileFormSubmit(evt) {
 // Limpia el formulario de nueva tarjeta y abre el modal
 function handleOpenAddCardModal() {
   newCardForm.reset();
+  resetValidation(newCardForm, validationConfig);
   openModal(newCardPopup);
 }
 
@@ -169,7 +214,7 @@ function handleCardFormSubmit(evt) {
 
   renderCard(nameValue, linkValue, cardsList);
 
-  closeModal(newCardPopup);
+  closeModalAndResetForms(newCardPopup);
   newCardForm.reset();
 }
 
@@ -179,17 +224,30 @@ initialCards.forEach((card) => {
   renderCard(card.name, card.link, cardsList);
 });
 
+// --- Validación de formularios ---
+
+setEventListeners(validationConfig);
+
 // --- Escuchadores de eventos ---
 
 // Perfil
 profileEditButton.addEventListener("click", handleOpenEditModal);
-editPopupCloseButton.addEventListener("click", () => closeModal(editPopup));
+editPopupCloseButton.addEventListener("click", () =>
+  closeModalAndResetForms(editPopup)
+);
 profileForm.addEventListener("submit", handleProfileFormSubmit);
+editPopup.addEventListener("mousedown", handleOverlayClick);
 
 // Nueva tarjeta
 addCardButton.addEventListener("click", handleOpenAddCardModal);
-newCardCloseButton.addEventListener("click", () => closeModal(newCardPopup));
+newCardCloseButton.addEventListener("click", () =>
+  closeModalAndResetForms(newCardPopup)
+);
 newCardForm.addEventListener("submit", handleCardFormSubmit);
+newCardPopup.addEventListener("mousedown", handleOverlayClick);
 
 // Imagen ampliada
-imagePopupCloseButton.addEventListener("click", () => closeModal(imagePopup));
+imagePopupCloseButton.addEventListener("click", () =>
+  closeModalAndResetForms(imagePopup)
+);
+imagePopup.addEventListener("mousedown", handleOverlayClick);

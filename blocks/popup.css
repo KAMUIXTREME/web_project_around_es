@@ -31,6 +31,16 @@
   cursor: pointer;
 }
 
+.popup__button:disabled {
+  background: transparent;
+  color: #c4c4c4;
+  cursor: not-allowed;
+}
+
+.popup__button:disabled:hover {
+  background: transparent;
+}
+
 .popup__close {
   width: 35px;
   height: 35px;
@@ -77,6 +87,25 @@
 }
 
 .popup__input:last-of-type {
+  margin-bottom: 0;
+}
+
+.popup__input_type_error {
+  border-bottom-color: #ff0000;
+}
+
+.popup__error {
+  display: block;
+  min-height: 14px;
+  margin-top: -8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 14px;
+  color: #ff0000;
+}
+
+.popup__error:empty {
+  margin-top: 0;
   margin-bottom: 0;
 }
 
